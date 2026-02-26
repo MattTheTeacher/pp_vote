@@ -1,185 +1,130 @@
 <?php
-require_once __DIR__ . '/../Models/Proposal.php';
-require_once __DIR__ . '/../Core/FormHelper.php';
 
-class ProposalController
+class ProposalController extends BaseController
 {
+    private Proposal $proposal;
+
+    public function __construct(Database $db, array $config)
+    {
+        parent::__construct($db, $config);
+        $this->proposal = new Proposal($db);
+    }
+
     public function index(): void
     {
-        $model = new Proposal();
-        $proposals = $model->getAll();
-        $created = !empty($_GET['created']);
-        $deleted = !empty($_GET['deleted']);
-        require __DIR__ . '/../Views/proposals/index.php';
+        $proposals = $this->proposal->getAll();
+        $this->view('proposals/index', ['title' => 'Proposals', 'proposals' => $proposals]);
     }
 
     public function show(): void
     {
-        $id = $_GET['id'] ?? null;
-
-        if (!$id || !is_numeric($id)) {
-            $error = "Invalid proposal ID.";
-            require __DIR__ . '/../Views/proposals/show.php';
-            return;
-        }
-
-        $model = new Proposal();
-        $proposal = $model->getById((int)$id);
+        $id = (int)($_GET['id'] ?? 0);
+        $proposal = $this->proposal->find($id);
 
         if (!$proposal) {
-            $error = "Proposal not found.";
-            require __DIR__ . '/../Views/proposals/show.php';
-            return;
+            $_SESSION['flash'] = 'Proposal not found.';
+            redirect('index.php?page=proposals');
         }
 
-        $updated = !empty($_GET['updated']);
-        require __DIR__ . '/../Views/proposals/show.php';
+        $this->view('proposals/show', ['title' => 'Proposal', 'proposal' => $proposal]);
     }
 
-    public function create(): void
+    public function createForm(): void
     {
-        $errors = $errors ?? [];
-        $old = $old ?? ['title' => '', 'description' => ''];
-        require __DIR__ . '/../Views/proposals/create.php';
+        require_login();
+        $this->view('proposals/create', ['title' => 'Create Proposal', 'errors' => [], 'old' => ['title'=>'','description'=>'']]);
     }
 
     public function store(): void
     {
-        $form = new FormHelper();
+        require_login();
+        $title = trim($_POST['title'] ?? '');
+        $description = trim($_POST['description'] ?? '');
 
-        $title = $form->text($_POST['title'] ?? '', 'title', 5, 100);
-        $description = $form->text($_POST['description'] ?? '', 'description', 20, 500);
+        $errors = [];
+        if ($title === '') $errors['title'] = 'Title is required.';
+        if ($description === '') $errors['description'] = 'Description is required.';
 
-        $errors = $form->errors();
-        $old = [
-            'title' => $_POST['title'] ?? '',
-            'description' => $_POST['description'] ?? '',
-        ];
-
-        if ($form->hasErrors()) {
-            require __DIR__ . '/../Views/proposals/create.php';
+        if ($errors) {
+            $this->view('proposals/create', ['title'=>'Create Proposal', 'errors'=>$errors, 'old'=>['title'=>$title,'description'=>$description]]);
             return;
         }
 
-        $model = new Proposal();
-        $model->create($title, $description);
-
-        header('Location: ?page=proposals&created=1');
-        exit;
+        $id = $this->proposal->create($title, $description);
+        $_SESSION['flash'] = 'Proposal created.';
+        redirect("index.php?page=proposal&id={$id}");
     }
 
-    public function edit(): void
+    public function editForm(): void
     {
-        $id = $_GET['id'] ?? null;
-
-        if (!$id || !is_numeric($id)) {
-            $error = "Invalid proposal ID.";
-            require __DIR__ . '/../Views/proposals/edit.php';
-            return;
-        }
-
-        $model = new Proposal();
-        $proposal = $model->getById((int)$id);
+        require_login();
+        $id = (int)($_GET['id'] ?? 0);
+        $proposal = $this->proposal->find($id);
 
         if (!$proposal) {
-            $error = "Proposal not found.";
-            require __DIR__ . '/../Views/proposals/edit.php';
-            return;
+            $_SESSION['flash'] = 'Proposal not found.';
+            redirect('index.php?page=proposals');
         }
 
-        // Prefill from DB
-        $old = [
-            'title' => $proposal['title'] ?? '',
-            'description' => $proposal['description'] ?? '',
-        ];
-        $errors = [];
-
-        require __DIR__ . '/../Views/proposals/edit.php';
+        $this->view('proposals/edit', ['title'=>'Edit Proposal', 'proposal'=>$proposal, 'errors'=>[]]);
     }
 
     public function update(): void
     {
-        $id = $_POST['id'] ?? null;
+        require_login();
+        $id = (int)($_POST['id'] ?? 0);
+        $title = trim($_POST['title'] ?? '');
+        $description = trim($_POST['description'] ?? '');
 
-        if (!$id || !is_numeric($id)) {
-            $error = "Invalid proposal ID.";
-            $proposal = ['id' => 0];
-            $old = [
-                'title' => $_POST['title'] ?? '',
-                'description' => $_POST['description'] ?? '',
-            ];
-            $errors = ['id' => 'Invalid proposal ID.'];
-            require __DIR__ . '/../Views/proposals/edit.php';
-            return;
-        }
+        $errors = [];
+        if ($title === '') $errors['title'] = 'Title is required.';
+        if ($description === '') $errors['description'] = 'Description is required.';
 
-        $model = new Proposal();
-        $proposal = $model->getById((int)$id);
-
+        $proposal = $this->proposal->find($id);
         if (!$proposal) {
-            $error = "Proposal not found.";
-            require __DIR__ . '/../Views/proposals/edit.php';
+            $_SESSION['flash'] = 'Proposal not found.';
+            redirect('index.php?page=proposals');
+        }
+
+        if ($errors) {
+            $proposal['title'] = $title;
+            $proposal['description'] = $description;
+            $this->view('proposals/edit', ['title'=>'Edit Proposal', 'proposal'=>$proposal, 'errors'=>$errors]);
             return;
         }
 
-        $form = new FormHelper();
-
-        $title = $form->text($_POST['title'] ?? '', 'title', 5, 100);
-        $description = $form->text($_POST['description'] ?? '', 'description', 20, 500);
-
-        $errors = $form->errors();
-        $old = [
-            'title' => $_POST['title'] ?? '',
-            'description' => $_POST['description'] ?? '',
-        ];
-
-        if ($form->hasErrors()) {
-            require __DIR__ . '/../Views/proposals/edit.php';
-            return;
-        }
-
-        $model->update((int)$id, $title, $description);
-
-        header('Location: ?page=proposal&id=' . (int)$id . '&updated=1');
-        exit;
+        $this->proposal->update($id, $title, $description);
+        $_SESSION['flash'] = 'Proposal updated.';
+        redirect("index.php?page=proposal&id={$id}");
     }
+
     public function deleteConfirm(): void
     {
-        $id = $_GET['id'] ?? null;
-
-        if (!$id || !is_numeric($id)) {
-            $error = "Invalid proposal ID.";
-            require __DIR__ . '/../Views/proposals/delete_confirm.php';
-            return;
-        }
-
-        $model = new Proposal();
-        $proposal = $model->getById((int)$id);
+        require_login();
+        $id = (int)($_GET['id'] ?? 0);
+        $proposal = $this->proposal->find($id);
 
         if (!$proposal) {
-            $error = "Proposal not found.";
-            require __DIR__ . '/../Views/proposals/delete_confirm.php';
-            return;
+            $_SESSION['flash'] = 'Proposal not found.';
+            redirect('index.php?page=proposals');
         }
 
-        require __DIR__ . '/../Views/proposals/delete_confirm.php';
+        $this->view('proposals/delete_confirm', ['title'=>'Delete Proposal', 'proposal'=>$proposal]);
     }
 
     public function destroy(): void
     {
-        $id = $_POST['id'] ?? null;
+        require_login();
+        $id = (int)($_POST['id'] ?? 0);
 
-        if (!$id || !is_numeric($id)) {
-            header('Location: ?page=proposals');
-            exit;
+        $proposal = $this->proposal->find($id);
+        if (!$proposal) {
+            $_SESSION['flash'] = 'Proposal not found.';
+            redirect('index.php?page=proposals');
         }
 
-        $model = new Proposal();
-        $model->delete((int)$id);
-
-        // PRG redirect back to list
-        header('Location: ?page=proposals&deleted=1');
-        exit;
+        $this->proposal->delete($id);
+        $_SESSION['flash'] = 'Proposal deleted.';
+        redirect('index.php?page=proposals&deleted=1');
     }
-
 }

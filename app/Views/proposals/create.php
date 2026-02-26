@@ -1,45 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Public Voting App | Submit a Proposal</title>
-  <style>
-    .card { border: 1px solid #ddd; padding: 12px; margin: 12px 0; }
-    .meta { color: #555; font-size: 0.9rem; }
-    .success { font-weight: bold; }
-    .error { font-weight: bold; }
-  </style>
-</head>
-<body>
-<h1>Submit a Proposal</h1>
+<h1>Create Proposal</h1>
 
-<p><a href="?page=proposals">Back to Proposals</a> | <a href="?page=home">Home</a></p>
+<form method="post" action="index.php?page=proposals-store" class="form">
+    <label>Title</label>
+    <input type="text" name="title" value="<?= e($old['title'] ?? '') ?>" required>
+    <?php if (!empty($errors['title'])): ?><div class="error"><?= e($errors['title']) ?></div><?php endif; ?>
 
-<form action="?page=proposals-store" method="POST" novalidate>
-  <p>
-    <label for="title"><strong>Title</strong></label><br />
-    <input type="text" id="title" name="title"
-      value="<?= htmlspecialchars($old['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-      style="width: 100%;"
-      maxlength="100" required />
-    <?php if (!empty($errors['title'])): ?>
-      <br /><span class="error"><?= htmlspecialchars($errors['title'], ENT_QUOTES, 'UTF-8') ?></span>
-    <?php endif; ?>
-  </p>
+    <label>Description</label>
+    <textarea name="description" rows="6" required><?= e($old['description'] ?? '') ?></textarea>
+    <?php if (!empty($errors['description'])): ?><div class="error"><?= e($errors['description']) ?></div><?php endif; ?>
 
-  <p>
-    <label for="description"><strong>Description</strong></label><br />
-    <textarea id="description" name="description" rows="8"
-      style="width: 100%;"
-      maxlength="500" required><?= htmlspecialchars($old['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
-    <?php if (!empty($errors['description'])): ?>
-      <br /><span class="error"><?= htmlspecialchars($errors['description'], ENT_QUOTES, 'UTF-8') ?></span>
-    <?php endif; ?>
-  </p>
-
-  <button type="submit">Submit Proposal</button>
+    <button type="submit">Create</button>
 </form>
-
-</body>
-</html>

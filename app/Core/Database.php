@@ -1,10 +1,22 @@
 <?php
+
 class Database
 {
-    public static function pdo(): PDO
+    private PDO $pdo;
+
+    public function __construct(array $config)
     {
-        $pdo = new PDO('mysql:host=localhost;dbname=pp_vote;charset=utf8mb4', 'root', '');
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        return $pdo;
+        $dsn = "mysql:host={$config['host']};dbname={$config['db']};charset={$config['charset']}";
+        $options = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ];
+
+        $this->pdo = new PDO($dsn, $config['user'], $config['pass'], $options);
+    }
+
+    public function pdo(): PDO
+    {
+        return $this->pdo;
     }
 }

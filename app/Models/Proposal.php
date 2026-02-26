@@ -1,55 +1,44 @@
 <?php
-require_once __DIR__ . '/../Core/Database.php';
 
 class Proposal
 {
-    private PDO $db;
+    private PDO $pdo;
 
-    public function __construct()
+    public function __construct(Database $db)
     {
-        $this->db = Database::pdo();
+        $this->pdo = $db->pdo();
     }
 
     public function getAll(): array
     {
-        $stmt = $this->db->query(
-            "SELECT id, title, description, created_at FROM proposals ORDER BY id DESC"
-        );
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->query("SELECT id, title, description, created_at FROM proposals ORDER BY id DESC");
+        return $stmt->fetchAll();
     }
 
-    public function getById(int $id): ?array
+    public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare(
-            "SELECT id, title, description, created_at FROM proposals WHERE id = :id"
-        );
-        $stmt->execute([':id' => $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare("SELECT id, title, description, created_at FROM proposals WHERE id = :id");
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
         return $row ?: null;
     }
 
-    public function create(string $title, string $description): void
+    public function create(string $title, string $description): int
     {
-        $stmt = $this->db->prepare(
-            "INSERT INTO proposals (title, description) VALUES (:title, :description)"
-        );
-        $stmt->execute([':title' => $title, ':description' => $description]);
+        $stmt = $this->pdo->prepare("INSERT INTO proposals (title, description) VALUES (:title, :description)");
+        $stmt->execute(['title' => $title, 'description' => $description]);
+        return (int)$this->pdo->lastInsertId();
     }
 
-    public function update(int $id, string $title, string $description): int
+    public function update(int $id, string $title, string $description): bool
     {
-        $stmt = $this->db->prepare(
-            "UPDATE proposals SET title = :title, description = :description WHERE id = :id"
-        );
-        $stmt->execute([':id' => $id, ':title' => $title, ':description' => $description]);
-        return $stmt->rowCount();
+        $stmt = $this->pdo->prepare("UPDATE proposals SET title = :title, description = :description WHERE id = :id");
+        return $stmt->execute(['id' => $id, 'title' => $title, 'description' => $description]);
     }
-    public function delete(int $id): int
+
+    public function delete(int $id): bool
     {
-        $stmt = $this->db->prepare(
-            "DELETE FROM proposals WHERE id = :id"
-        );
-        $stmt->execute([':id' => $id]);
-        return $stmt->rowCount();
+        $stmt = $this->pdo->prepare("DELETE FROM proposals WHERE id = :id");
+        return $stmt->execute(['id' => $id]);
     }
 }
