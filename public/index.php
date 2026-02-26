@@ -1,51 +1,82 @@
 <?php
-require_once __DIR__ . '/../app/Controllers/ProposalController.php';
+session_start();
+
+$config = require __DIR__ . '/../config/config.php';
+$dbConfig = require __DIR__ . '/../config/database.php';
+
+require __DIR__ . '/../app/Core/Database.php';
+require __DIR__ . '/../app/Core/helpers.php';
+require __DIR__ . '/../app/Core/BaseController.php';
+
+// Models
+require __DIR__ . '/../app/Models/Proposal.php';
+require __DIR__ . '/../app/Models/User.php';
+
+// Controllers
+require __DIR__ . '/../app/Controllers/HomeController.php';
+require __DIR__ . '/../app/Controllers/ProposalController.php';
+require __DIR__ . '/../app/Controllers/AuthController.php';
+
+$db = new Database($dbConfig);
 
 $page = $_GET['page'] ?? 'home';
-$controller = new ProposalController();
+
+$home = new HomeController($db, $config);
+$proposals = new ProposalController($db, $config);
+$auth = new AuthController($db, $config);
 
 switch ($page) {
     case 'home':
-        require __DIR__ . '/../app/Views/home.php';
+        $home->index();
         break;
 
-    case 'about':
-        require __DIR__ . '/../app/Views/about.php';
+    // Auth
+    case 'login':
+        $auth->loginForm();
+        break;
+    case 'login-post':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('index.php?page=login');
+        $auth->login();
+        break;
+    case 'logout':
+        $auth->logout();
+        break;
+    case 'seed-admin':
+        $auth->seedAdmin();
         break;
 
+    // Proposals (public read)
     case 'proposals':
-        $controller->index();
+        $proposals->index();
         break;
-
     case 'proposal':
-        $controller->show();
+        $proposals->show();
         break;
 
+    // Proposals (protected write)
     case 'proposals-create':
-        $controller->create();
+        $proposals->createForm();
         break;
-
     case 'proposals-store':
-        $controller->store();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('index.php?page=proposals-create');
+        $proposals->store();
         break;
-
     case 'proposals-edit':
-        $controller->edit();
+        $proposals->editForm();
         break;
-
     case 'proposals-update':
-        $controller->update();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('index.php?page=proposals');
+        $proposals->update();
         break;
-
     case 'proposals-delete':
-        $controller->deleteConfirm();
+        $proposals->deleteConfirm();
         break;
-
     case 'proposals-destroy':
-        $controller->destroy();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') redirect('index.php?page=proposals');
+        $proposals->destroy();
         break;
 
     default:
-        require __DIR__ . '/../app/Views/home.php';
-        break;
+        http_response_code(404);
+        echo "404 - Page not found";
 }
