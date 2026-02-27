@@ -35,6 +35,12 @@ class ProposalController extends BaseController
         $this->view('proposals/create', ['title' => 'Create Proposal', 'errors' => [], 'old' => ['title'=>'','description'=>'']]);
     }
 
+    public function create(): void
+    {
+        $this->createForm();
+    }
+
+
     public function store(): void
     {
         require_login();
@@ -64,9 +70,16 @@ class ProposalController extends BaseController
         if (!$proposal) {
             $_SESSION['flash'] = 'Proposal not found.';
             redirect('index.php?page=proposals');
+            return;
         }
 
         $this->view('proposals/edit', ['title'=>'Edit Proposal', 'proposal'=>$proposal, 'errors'=>[]]);
+    }
+
+    // Route alias used by the router (Lesson 12 refactor keeps existing form method)
+    public function edit(): void
+    {
+        $this->editForm();
     }
 
     public function update(): void

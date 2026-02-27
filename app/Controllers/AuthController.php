@@ -16,12 +16,20 @@ class AuthController extends BaseController
             redirect('index.php?page=proposals');
         }
 
+        
+
         $this->view('auth/login', [
             'title' => 'Login',
             'errors' => [],
             'old' => ['email' => '']
         ]);
     }
+
+    public function showLogin(): void
+        {
+            $this->loginForm();
+        }
+
 
     public function login(): void
     {

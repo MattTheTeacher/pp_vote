@@ -11,20 +11,35 @@ class BaseController
         $this->config = $config;
     }
 
-    protected function view(string $view, array $data = []): void
+    // Lesson 12 helpers
+    protected function require_login(): void
+    {
+        if (empty($_SESSION['user_id'])) {
+            header('Location: ?page=login');
+            exit;
+        }
+    }
+
+    protected function redirect(string $page): void
+    {
+        header("Location: ?page=$page");
+        exit;
+    }
+
+    protected function render(string $viewFile, array $data = []): void
     {
         extract($data);
         $config = $this->config;
-        $flash = flash();
+        require __DIR__ . '/../Views/layout.php';
+    }
 
-        // $view should be like 'home' or 'proposals/index'
-        $viewPath = __DIR__ . '/../Views/' . $view . '.php';
-        if (!file_exists($viewPath)) {
-            die("View not found: {$viewPath}");
+    // Backwards compatibility: existing controllers call view('folder/file', data)
+    protected function view(string $view, array $data = []): void
+    {
+        $viewFile = __DIR__ . '/../Views/' . $view . '.php';
+        if (!file_exists($viewFile)) {
+            die("View not found: " . $viewFile);
         }
-
-        require __DIR__ . '/../Views/layouts/header.php';
-        require $viewPath;
-        require __DIR__ . '/../Views/layouts/footer.php';
+        $this->render($viewFile, $data);
     }
 }
